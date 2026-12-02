@@ -1,9 +1,19 @@
 # Arcano
 
+[![Packagist](https://img.shields.io/packagist/v/pushinbr/arcano?label=packagist)](https://packagist.org/packages/pushinbr/arcano)
+[![CI](https://github.com/push-in/arcano/actions/workflows/ci.yml/badge.svg)](https://github.com/push-in/arcano/actions/workflows/ci.yml)
+![PHP 8.4+](https://img.shields.io/badge/php-8.4%2B-777bb4)
+[![License: MIT](https://img.shields.io/github/license/push-in/arcano)](LICENSE)
+
 Data mapper ORM for PHP 8.4+, derived from [Cycle ORM](https://github.com/cycle/orm)
 2.18.1 and [Cycle Database](https://github.com/cycle/database) 2.23.3. The API
 stays Cycle-compatible under the `Arcano\ORM` and `Arcano\Database` namespaces;
 the hot paths (hydration, heap, eager loading, unit of work) were rewritten.
+It runs in plain PHP and in long-lived [PAM](https://github.com/push-in/pam) workers.
+
+[Install](#install) · [Usage](#usage) · [Untrusted input](#untrusted-input) · [Tests](#tests) · [Cycle docs](https://cycle-orm.dev/docs) · [Performance notes](docs/performance-plan.md)
+
+## Install
 
 ```bash
 composer require pushinbr/arcano
@@ -110,8 +120,15 @@ Cycle documentation ([ORM](https://cycle-orm.dev/docs),
 
 `vendor/bin/phpunit --testsuite <unit|sqlite|mysql|postgres|sqlserver>`. The
 server suites expect MySQL on 13306, PostgreSQL on 15432 and SQL Server on
-11433 (see `tests/bootstrap-*.php` and `.github/workflows/tests.yml`).
+11433 (see `tests/bootstrap-*.php` and `.github/workflows/ci.yml`).
 
 ## License
 
 MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+## Contributing
+
+Issues labelled [good first issue](https://github.com/push-in/arcano/labels/good%20first%20issue)
+are a good place to start; questions go to
+[Discussions](https://github.com/push-in/arcano/discussions). If Arcano is
+useful to you, a star helps other PHP developers find it.

@@ -15,7 +15,9 @@ attribute entities and migrations (forks of the matching Cycle packages).
 ## Overhead
 
 ORM time minus raw PDO time, SQLite in memory, PHP 8.5 with JIT
-(`benchmarks/compare.sh`). Ratio = other ORM overhead / Arcano overhead.
+(`benchmarks/compare.sh`). Ratio = other ORM overhead / Arcano overhead. See
+[the benchmark reproduction guide](benchmarks/README.md) for Arcano-only runs
+and the full Cycle ORM/Eloquent comparison.
 
 - vs Cycle ORM: insert 6.8x, select_all 9.5x, find_pk 7.2x, eager 5.7x,
   update 6.3x, small_queries 6.1x.

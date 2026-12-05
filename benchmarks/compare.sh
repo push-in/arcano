@@ -3,13 +3,18 @@
 set -e
 cd "$(dirname "$0")"
 PHP="nice -n 10 php -d opcache.enable_cli=1 -d opcache.jit=tracing -d opcache.jit_buffer_size=64M -d zend.assertions=1"
-[ "$1" = "--arcano-only" ] || $PHP bench-cycle/bench.php > /dev/null
-[ "$1" = "--arcano-only" ] || $PHP bench-eloquent/bench.php > /dev/null
-$PHP arcano/benchmarks/bench.php > /dev/null
+if [ "$#" -eq 1 ] && [ "$1" = "--arcano-only" ]; then
+    $PHP bench.php
+    exit 0
+fi
+[ "$#" -eq 0 ] || { echo "Usage: $0 [--arcano-only]" >&2; exit 2; }
+$PHP bench-cycle/bench.php > /dev/null
+$PHP bench-eloquent/bench.php > /dev/null
+$PHP bench.php > /dev/null
 php -r '
 $c = json_decode(file_get_contents("bench-cycle/results.json"), true);
 $e = json_decode(file_get_contents("bench-eloquent/results.json"), true);
-$a = json_decode(file_get_contents("arcano/benchmarks/results.json"), true);
+$a = json_decode(file_get_contents("results.json"), true);
 printf("%-15s %7s %8s %7s %6s %9s %9s %8s %10s %10s\n", "scenario", "cycle", "eloquent", "arcano", "pdo", "vs cycle", "vs eloq", "target", "ovh cycle", "ovh eloq");
 foreach ($c as $k => [$cm, $pm]) {
     [$em, $ep] = $e[$k]; [$am, $ap] = $a[$k];

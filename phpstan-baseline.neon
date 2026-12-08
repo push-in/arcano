@@ -5818,7 +5818,7 @@ parameters:
 			path: src/Database/Injection/JsonExpression.php
 
 		-
-			message: '#^Method Arcano\\Database\\Injection\\JsonExpression\:\:getPath\(\) should return non\-empty\-string but returns string\.$#'
+			message: '#^Method Arcano\\Database\\Injection\\JsonExpression\:\:getPath\(\) should return non\-empty\-string but returns ''''\|non\-falsy\-string\.$#'
 			identifier: return.type
 			count: 1
 			path: src/Database/Injection/JsonExpression.php
@@ -11284,7 +11284,7 @@ parameters:
 			path: src/ORM/Mapper/Proxy/ProxyEntityFactory.php
 
 		-
-			message: '#^Method Arcano\\ORM\\Mapper\\Proxy\\ProxyEntityFactory\:\:rowPlan\(\) should return array\{object, string, class\-string\|null\}\|null but returns array\{object, string, mixed\}\.$#'
+			message: '#^Method Arcano\\ORM\\Mapper\\Proxy\\ProxyEntityFactory\:\:rowPlan\(\) should return array\{object, string, class\-string\|null\}\|null but returns array\{object, ''''\|non\-falsy\-string, mixed\}\.$#'
 			identifier: return.type
 			count: 1
 			path: src/ORM/Mapper/Proxy/ProxyEntityFactory.php
@@ -18688,7 +18688,7 @@ parameters:
 			path: src/ORM/Transaction/UnitOfWork.php
 
 		-
-			message: '#^Method Arcano\\ORM\\Transaction\\UnitOfWork\:\:directPlan\(\) should return list\<array\{object, Arcano\\ORM\\Heap\\Node, Arcano\\ORM\\Mapper\\Mapper, array, mixed, array, Arcano\\ORM\\Select\\SourceInterface, string\}\>\|null but returns list\<array\{bool, array\}\>\.$#'
+			message: '#^Method Arcano\\ORM\\Transaction\\UnitOfWork\:\:directPlan\(\) should return list\<array\{object, Arcano\\ORM\\Heap\\Node, Arcano\\ORM\\Mapper\\Mapper, array, mixed, array, Arcano\\ORM\\Select\\SourceInterface, string\}\>\|null but returns list\<array\{false, array\{Arcano\\ORM\\EntityProxyInterface, Arcano\\ORM\\Heap\\Node\|null, Arcano\\ORM\\Mapper\\Mapper, non\-empty\-array, mixed, array, Arcano\\ORM\\Select\\SourceInterface, string\}\}\|array\{true, array\}\>\.$#'
 			identifier: return.type
 			count: 1
 			path: src/ORM/Transaction/UnitOfWork.php
@@ -19282,7 +19282,7 @@ parameters:
 			path: src/Schema/Generator/Migrations/Changes/Collector.php
 
 		-
-			message: '#^Method Arcano\\Schema\\Generator\\Migrations\\Changes\\Collector\:\:collect\(\) should return array\<array\{Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType, non\-empty\-string\}\> but returns list\<array\{Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:AddColumn\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:AddFk\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:AddIndex\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:AlterColumn\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:AlterFk\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:AlterIndex\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:ChangeTable\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:CreateTable\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:DropColumn\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:DropFk\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:DropIndex\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:DropTable\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:RenameTable, mixed\}\>\.$#'
+			message: '#^Method Arcano\\Schema\\Generator\\Migrations\\Changes\\Collector\:\:collect\(\) should return array\<array\{Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType, non\-empty\-string\}\> but returns list\<array\{Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:AddColumn\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:AddFk\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:AddIndex\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:ChangeTable\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:CreateTable\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:DropColumn\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:DropFk\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:DropIndex\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:DropTable\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:RenameTable, non\-empty\-string\}\|array\{Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:AlterColumn\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:AlterFk\|Arcano\\Schema\\Generator\\Migrations\\Changes\\ChangeType\:\:AlterIndex, mixed\}\>\.$#'
 			identifier: return.type
 			count: 1
 			path: src/Schema/Generator/Migrations/Changes/Collector.php

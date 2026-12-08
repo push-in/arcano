@@ -4,3 +4,5 @@ runtime/
 .phpunit.result.cache
 benchmarks/results*.json
 benchmarks/profile-*.txt
+benchmarks/bench-cycle/
+benchmarks/bench-eloquent/

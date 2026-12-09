@@ -1,6 +1,6 @@
 {
     "name": "pushinbr/arcano",
-    "description": "Arcano: a fast data mapper ORM for PHP and the PAM runtime, with attribute entities, schema builder and migrations. Derived from Cycle ORM.",
+    "description": "Arcano: a data mapper ORM for PHP and the PAM runtime, with attribute entities, schema builder and migrations. Derived from Cycle ORM.",
     "license": "MIT",
     "type": "library",
     "require": {

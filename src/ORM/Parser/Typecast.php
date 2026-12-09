@@ -16,8 +16,8 @@ use Arcano\Database\DatabaseInterface;
  * It supports various rule types including:
  *  - Built-in primitives: 'int', 'bool', 'float', 'datetime'.
  *  - Calendar values: 'date' and 'time'. They read like 'datetime' (in the zone of the
- *    connection) but are written as the day (`Y-m-d`) or the time of day (`H:i:s`) the
- *    value shows in its own zone, never converted: a date has no instant to convert.
+ *    connection) and are written as the day or the time of day the value shows in its own
+ *    zone, never converted: a date has no instant to convert (see CalendarValue).
  *  - JSON encoding/decoding: 'json'.
  *  - Backed enums: Any class implementing BackedEnum
  *  - Callable functions:
@@ -105,13 +105,10 @@ final class Typecast implements CastableInterface, UncastableInterface
                     unset($this->plain[$key]);
                 }
 
-                if ($rule === 'date') {
-                    $this->uncasters[$key] = static fn(mixed $value): mixed => $value instanceof \DateTimeInterface
-                        ? $value->format('Y-m-d')
-                        : $value;
-                } elseif ($rule === 'time') {
-                    $this->uncasters[$key] = static fn(mixed $value): mixed => $value instanceof \DateTimeInterface
-                        ? $value->format($value->format('u') === '000000' ? 'H:i:s' : 'H:i:s.u')
+                if ($rule === 'date' || $rule === 'time') {
+                    // The driver formats the value in its own zone: anchor the wall clock there.
+                    $this->uncasters[$key] = fn(mixed $value): mixed => $value instanceof \DateTimeInterface
+                        ? CalendarValue::anchor($rule, $value, $this->timezone())
                         : $value;
                 }
 

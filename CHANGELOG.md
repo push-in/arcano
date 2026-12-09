@@ -13,11 +13,16 @@
   - in `America/Sao_Paulo`, any value after 21:00 local time became the next
     day.
 
-  `date` and `time` columns now have the `date` and `time` typecast rules. The
-  ORM writes them as `Y-m-d` and `H:i:s` in the value's own zone, without
-  conversion. They are still read at midnight, or at that time of day, in the
-  connection's zone, so values that are read and written again stay the same.
-  `datetime` and `timestamp` columns are not affected.
+  `date` and `time` columns now have the `date` and `time` typecast rules.
+  Before writing, the ORM anchors the day (and, for `time`, the time of day)
+  that the value shows in the connection's zone, so the driver's conversion no
+  longer moves it. The stored format does not change: SQLite still holds
+  `2026-12-01 00:00:00`, and other databases a `DATE` or `TIME` value. The
+  ORM's `where` on these fields compares the same way: `where('day', $date)`,
+  operators, `between`, `in` and the array forms. Values are still read at
+  midnight, or at that time of day, in the connection's zone, so values that
+  are read and written again stay the same. `datetime` and `timestamp` columns
+  are not affected.
 
   **Upgrade notes:**
   - Compile the schema again: a cached schema keeps the old `datetime` rule for
@@ -26,5 +31,8 @@
     while the default zone was not UTC, may hold a shifted day or time. The ORM
     cannot tell a shifted value from a correct one, so nothing repairs them
     automatically.
-  - The query builder does not know column types: pass
-    `$date->format('Y-m-d')` for a `date` column.
+  - The query builder (`$database->select()`, `$database->table()`) does not
+    know column types and does not change: a `DateTimeInterface` parameter is
+    still converted to the connection's zone. To compare a `date` column there,
+    anchor the value as the ORM does:
+    `new \DateTimeImmutable($date->format('Y-m-d'), $database->getDriver()->getTimezone())`.

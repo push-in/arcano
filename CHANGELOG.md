@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.12 - 2026-12-09
 
 ### Fixed
 
@@ -26,7 +26,8 @@
 
   **Upgrade notes:**
   - Compile the schema again: a cached schema keeps the old `datetime` rule for
-    these columns.
+    these columns. In a Nimbus app, run `pam exec bin/nimbus schema:clear` (or
+    `schema:cache` where production reads the cached schema).
   - Values that the ORM wrote to `date` and `time` columns before this release,
     while the default zone was not UTC, may hold a shifted day or time. The ORM
     cannot tell a shifted value from a correct one, so nothing repairs them

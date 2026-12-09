@@ -15,6 +15,9 @@ use Arcano\Database\DatabaseInterface;
  *
  * It supports various rule types including:
  *  - Built-in primitives: 'int', 'bool', 'float', 'datetime'.
+ *  - Calendar values: 'date' and 'time'. They read like 'datetime' (in the zone of the
+ *    connection) and are written as the day or the time of day the value shows in its own
+ *    zone, never converted: a date has no instant to convert (see CalendarValue).
  *  - JSON encoding/decoding: 'json'.
  *  - Backed enums: Any class implementing BackedEnum
  *  - Callable functions:
@@ -41,7 +44,7 @@ use Arcano\Database\DatabaseInterface;
  */
 final class Typecast implements CastableInterface, UncastableInterface
 {
-    private const RULES = ['int', 'bool', 'float', 'datetime', 'json'];
+    private const RULES = ['int', 'bool', 'float', 'datetime', 'date', 'time', 'json'];
 
     /** @var array<non-empty-string, \Closure(mixed): mixed> */
     private array $casters = [];
@@ -81,7 +84,7 @@ final class Typecast implements CastableInterface, UncastableInterface
                     'bool' => static fn(mixed $value): bool => (bool) $value,
                     'float' => static fn(mixed $value): float => (float) $value,
                     // The driver timezone is fixed per connection: resolved once, not per value.
-                    'datetime' => fn (mixed $value): \DateTimeImmutable => new \DateTimeImmutable($value, $this->timezone()),
+                    'datetime', 'date', 'time' => fn (mixed $value): \DateTimeImmutable => new \DateTimeImmutable($value, $this->timezone()),
                     // Mostly an array, but can also be a scalar type.
                     'json' => static fn(mixed $value): mixed => \json_decode(
                         $value,
@@ -93,13 +96,20 @@ final class Typecast implements CastableInterface, UncastableInterface
 
                 if ($rule === 'int' || $rule === 'bool' || $rule === 'float') {
                     $this->plain[$key] = $rule;
-                } elseif ($rule === 'datetime') {
+                } elseif ($rule === 'datetime' || $rule === 'date' || $rule === 'time') {
                     // Database timestamps always parse: compiled makers construct them inline
                     // in the driver timezone (see plainRules()).
                     $this->plain[$key] = $this->casters[$key];
                     $this->datetimes[$key] = true;
                 } else {
                     unset($this->plain[$key]);
+                }
+
+                if ($rule === 'date' || $rule === 'time') {
+                    // The driver formats the value in its own zone: anchor the wall clock there.
+                    $this->uncasters[$key] = fn(mixed $value): mixed => $value instanceof \DateTimeInterface
+                        ? CalendarValue::anchor($rule, $value, $this->timezone())
+                        : $value;
                 }
 
                 if ($rule === 'json') {

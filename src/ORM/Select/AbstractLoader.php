@@ -10,6 +10,7 @@ use Arcano\ORM\Exception\LoaderException;
 use Arcano\ORM\Exception\SchemaException;
 use Arcano\ORM\FactoryInterface;
 use Arcano\ORM\Parser\AbstractNode;
+use Arcano\ORM\Parser\CalendarValue;
 use Arcano\ORM\Select\Options\LoadOptions;
 use Arcano\ORM\Service\SourceProviderInterface;
 use Arcano\ORM\Relation;
@@ -431,6 +432,20 @@ abstract class AbstractLoader implements LoaderInterface
     }
 
     abstract protected function applyScope(SelectQuery $query): SelectQuery;
+
+    /**
+     * The `date` or `time` typecast rule of an entity field, null for any other rule.
+     *
+     * @internal
+     *
+     * @return 'date'|'time'|null
+     */
+    public function calendarRule(string $field): ?string
+    {
+        $rule = ((array) ($this->define(SchemaInterface::TYPECAST) ?? []))[$field] ?? null;
+
+        return \in_array($rule, CalendarValue::RULES, true) ? $rule : null;
+    }
 
     /**
      * Define schema option associated with the entity.

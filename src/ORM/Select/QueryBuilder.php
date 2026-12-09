@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Arcano\ORM\Select;
 
 use Arcano\ORM\Exception\BuilderException;
+use Arcano\ORM\Parser\CalendarValue;
 use JetBrains\PhpStorm\ExpectedValues;
 use Arcano\Database\Driver\Compiler;
 use Arcano\Database\Query\SelectQuery;
@@ -224,7 +225,10 @@ final class QueryBuilder
         }
 
         if (\is_string($args[0])) {
-            $args[0] = $this->resolve($args[0]);
+            $identifier = $args[0];
+            // where(field, value), where(field, operator, value), where(field, 'between', a, b)
+            $args = $this->anchorCalendarValues($identifier, $args);
+            $args[0] = $this->resolve($identifier);
         }
 
         if (\is_array($args[0])) {
@@ -248,6 +252,8 @@ final class QueryBuilder
     private function wrap(int|string &$identifier, &$value): void
     {
         if (!\is_numeric($identifier)) {
+            // ['field' => value] and ['field' => ['>=' => value]]
+            $value = $this->anchorCalendarValues($identifier, [$value])[0];
             $identifier = $this->resolve($identifier);
         }
 
@@ -256,6 +262,62 @@ final class QueryBuilder
                 $value($this->withQuery($q));
             };
         }
+    }
+
+    /**
+     * Anchors the DateTimeInterface values compared with a `date` or `time` field in the
+     * zone of the driver, as the typecast does when it writes them, so the comparison uses
+     * the day or the time of day the application set. Values stay query parameters.
+     *
+     * @param array<array-key, mixed> $values
+     *
+     * @return array<array-key, mixed>
+     */
+    private function anchorCalendarValues(string $identifier, array $values): array
+    {
+        $zone = $this->query->getDriver()?->getTimezone();
+        $rule = $zone === null ? null : $this->calendarRule($identifier);
+        if ($rule === null) {
+            return $values;
+        }
+        foreach ($values as $key => $value) {
+            // The field itself (first argument) is a string and stays as it is.
+            $values[$key] = CalendarValue::anchorArgument($rule, $value, $zone);
+        }
+
+        return $values;
+    }
+
+    /**
+     * The `date` or `time` rule of an entity field, found like resolve() finds its column.
+     *
+     * @return 'date'|'time'|null
+     */
+    private function calendarRule(string $identifier): ?string
+    {
+        if (\str_contains($identifier, '->') || \str_contains($identifier, '(')) {
+            return null;
+        }
+
+        $split = \strrpos($identifier, '.');
+        if ($split === false) {
+            $loader = $this->loader;
+            $field = $identifier;
+            while ($loader->fieldAlias($field) === null) {
+                $loader = $loader->getParentLoader();
+                if (!$loader instanceof AbstractLoader) {
+                    return null;
+                }
+            }
+        } else {
+            $loader = $this->findLoader(\substr($identifier, 0, $split));
+            $field = \substr($identifier, $split + 1);
+            if (!$loader instanceof AbstractLoader || $loader->fieldAlias($field) === null) {
+                return null;
+            }
+        }
+
+        return $loader->calendarRule($field);
     }
 
     /**

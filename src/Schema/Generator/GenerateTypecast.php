@@ -61,7 +61,13 @@ final class GenerateTypecast implements GeneratorInterface
                 return 'float';
         }
 
-        if (in_array($column->getAbstractType(), ['datetime', 'date', 'time', 'timestamp'])) {
+        // Calendar values keep their own rules: Typecast writes them as the day or the
+        // time of day they show, while instants (datetime, timestamp) are converted.
+        $abstract = $column->getAbstractType();
+        if ($abstract === 'date' || $abstract === 'time') {
+            return $abstract;
+        }
+        if ($abstract === 'datetime' || $abstract === 'timestamp') {
             return 'datetime';
         }
 

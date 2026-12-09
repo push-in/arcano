@@ -99,6 +99,29 @@ Cycle documentation ([ORM](https://cycle-orm.dev/docs),
 [migrations](https://cycle-orm.dev/docs/database-migrations)) with the
 `Arcano\` namespaces.
 
+## Dates and times
+
+The `timezone` option of a connection (UTC by default) is the zone in which the
+database holds its date and time values.
+
+- **`datetime` and `timestamp` columns hold instants.** A `DateTimeInterface`
+  value is converted to the connection's zone when it is written, and read back
+  in that zone.
+- **`date` and `time` columns hold calendar values.** The ORM writes the day
+  (`Y-m-d`) or the time of day (`H:i:s`) that the value shows in its own zone,
+  without converting it: `new DateTimeImmutable('2026-12-01 22:30')` in
+  `America/Sao_Paulo` is stored as `2026-12-01`. They are read back at midnight,
+  or at that time of day, in the connection's zone.
+  - Read them with `->format('Y-m-d')` or `->format('H:i:s')`.
+  - `setTimezone()` on a date value can change the day it shows.
+  - This needs the `date` and `time` typecast rules, which `GenerateTypecast`
+    gives `date` and `time` columns since 0.2.12. A schema compiled with an older
+    release has `datetime` for them, so compile it again (clear the cached
+    schema).
+- **The query builder does not know column types.** A `DateTimeInterface`
+  parameter is an instant and is converted to the connection's zone. For a
+  `date` or `time` column, pass the text: `$date->format('Y-m-d')`.
+
 ## Untrusted input
 
 - Values always go to the database as bound parameters (`where`, `limit`, `offset`, `IN` lists).

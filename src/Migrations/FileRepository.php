@@ -150,9 +150,19 @@ final class FileRepository implements RepositoryInterface
                 throw new RepositoryException("Invalid migration filename '{$filename}' - corrupted date format");
             }
 
+            $classes = $reflection->getClasses();
+            if ($classes === []) {
+                throw new RepositoryException(\sprintf(
+                    "Migration file '%s' must declare a named class extending %s; "
+                    . 'anonymous classes (return new class ...) are not supported',
+                    $filename,
+                    Migration::class,
+                ));
+            }
+
             yield [
                 'filename' => $filename,
-                'class' => $reflection->getClasses()[0],
+                'class' => $classes[0],
                 'created' => $created,
                 'chunk' => $definition[1],
                 'name' => $definition[2],

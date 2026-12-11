@@ -436,6 +436,33 @@ abstract class ExceptionsTest extends BaseTest
         $this->repository->getMigrations();
     }
 
+    public function testAnonymousClassMigrationFile(): void
+    {
+        $fileName = (new \DateTime())->format('Ymd.His') . '_0_anonymous.php';
+        file_put_contents(
+            __DIR__ . "/../files/{$fileName}",
+            "<?php\n\nreturn new class extends \\Arcano\\Migrations\\Migration {\n"
+            . "    public function up(): void {}\n\n    public function down(): void {}\n};\n",
+        );
+
+        $this->expectException(\Arcano\Migrations\Exception\RepositoryException::class);
+        $this->expectExceptionMessageMatches(
+            "/Migration file '.+_0_anonymous\\.php' must declare a named class extending "
+            . "Arcano\\\\Migrations\\\\Migration; anonymous classes \\(return new class \\.\\.\\.\\) are not supported/"
+        );
+        $this->repository->getMigrations();
+    }
+
+    public function testMigrationFileWithoutClass(): void
+    {
+        $fileName = (new \DateTime())->format('Ymd.His') . '_0_no_class.php';
+        file_put_contents(__DIR__ . "/../files/{$fileName}", "<?php\n\nreturn [];\n");
+
+        $this->expectException(\Arcano\Migrations\Exception\RepositoryException::class);
+        $this->expectExceptionMessageMatches("/Migration file '.+_0_no_class\\.php' must declare a named class/");
+        $this->repository->getMigrations();
+    }
+
     public function testDuplicateClassMigration(): void
     {
         $this->expectException(\Arcano\Migrations\Exception\RepositoryException::class);

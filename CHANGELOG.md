@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.13 - 2026-12-11
+
+### Fixed
+
+- A migration file without a named class (a Laravel-style
+  `return new class extends Migration { ... };`, or a `.php` file with no
+  class) now fails every `migrate*` command with a `RepositoryException` that
+  names the file and says a named class extending
+  `Arcano\Migrations\Migration` is required. It used to stop them with
+  `Undefined array key 0` and a `class_exists()` `TypeError` that named
+  neither the file nor the cause.
+
 ## 0.2.12 - 2026-12-09
 
 ### Fixed

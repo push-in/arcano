@@ -64,6 +64,11 @@ jobs:
           php-version: ${{ matrix.php }}
           extensions: pdo, pdo_sqlite, pdo_mysql, pdo_pgsql, ${{ matrix.suite == 'sqlserver' && 'sqlsrv, pdo_sqlsrv' || '' }}
           coverage: none
+      # Psalm 6 does not declare PHP 8.6 yet. The test jobs do not run it (psalm-taint runs on 8.4),
+      # so drop it there instead of ignoring the platform for every package.
+      - name: Drop Psalm on PHP 8.6
+        if: matrix.php == '8.6'
+        run: composer remove --dev --no-update --no-interaction vimeo/psalm
       - uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # v4
       - name: Wait for SQL Server
         if: matrix.suite == 'sqlserver'

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `PostgresDriverConfig` takes the connection's client encoding:
+  `new PostgresDriverConfig($connection, encoding: 'LATIN1')`. The driver sends
+  it with `SET NAMES` when it connects, in place of the `'UTF-8'` that was
+  hard-coded; the default is still `UTF-8`. The value must be an encoding name
+  (letters, digits, `_` and `-`). Anything else, such as a quote or a
+  semicolon, throws `InvalidArgumentException` when the config is built, and
+  the driver checks and quotes it again before sending it.
+
 ## 0.2.13 - 2026-12-11
 
 ### Fixed

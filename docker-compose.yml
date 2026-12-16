@@ -1,0 +1,38 @@
+# The databases of the server test suites, as the CI starts them (the services
+# block of .github/workflows/ci.yml; tests/Database/Unit/ComposeServicesTest.php
+# keeps the two in sync):
+#
+#   docker compose up -d --wait
+#   vendor/bin/phpunit --testsuite postgres   # or mysql, sqlserver
+#   docker compose down
+#
+# Test-only credentials: never reuse them outside a local test database.
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: YourStrong!Passw0rd
+      MYSQL_DATABASE: spiral
+    ports: ['13306:3306']
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: YourStrong!Passw0rd
+      POSTGRES_DB: spiral
+    ports: ['15432:5432']
+    healthcheck:
+      test: ['CMD', 'pg_isready']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: 'Y'
+      MSSQL_SA_PASSWORD: YourStrong!Passw0rd
+    ports: ['11433:1433']

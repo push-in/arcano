@@ -36,6 +36,11 @@ class PostgresDriverConfig extends DriverConfig
     /**
      * Client encoding sent with `SET NAMES` when the driver connects.
      *
+     * Keep UTF8 unless the application needs another encoding, and pass
+     * values as bound parameters: in multibyte client encodings such as SJIS,
+     * BIG5 or GBK a 0x5C byte can be the second byte of a character, which is
+     * what string-escaping injections rely on.
+     *
      * @var non-empty-string
      *
      * @psalm-readonly-allow-private-mutation

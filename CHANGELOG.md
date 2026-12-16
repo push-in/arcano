@@ -10,7 +10,8 @@
   hard-coded; the default is still `UTF-8`. The value must be an encoding name
   (letters, digits, `_` and `-`). Anything else, such as a quote or a
   semicolon, throws `InvalidArgumentException` when the config is built, and
-  the driver checks and quotes it again before sending it.
+  the driver checks and quotes it again before sending it. Keep UTF8 unless
+  the application needs another encoding, and prefer bound parameters.
 
 ## 0.2.13 - 2026-12-11
 

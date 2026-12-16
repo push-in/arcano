@@ -8314,13 +8314,7 @@ parameters:
 			path: src/Migrations/Config/MigrationConfig.php
 
 		-
-			message: '#^Cannot call method getTimestamp\(\) on DateTimeInterface\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Migrations/FileRepository.php
-
-		-
-			message: '#^Generator expects value type array\{filename\: non\-empty\-string, class\: class\-string, created\: DateTimeInterface\|null, chunk\: string, name\: non\-empty\-string\}, array\{filename\: non\-empty\-string, class\: mixed, created\: DateTime, chunk\: string, name\: string\} given\.$#'
+			message: '#^Generator expects value type array\{filename\: non\-empty\-string, class\: class\-string, order\: int, created\: DateTimeInterface, chunk\: string, name\: non\-empty\-string\}, array\{filename\: non\-empty\-string, order\: int, class\: mixed, created\: DateTime, chunk\: string, name\: string\} given\.$#'
 			identifier: generator.valueType
 			count: 1
 			path: src/Migrations/FileRepository.php
@@ -8333,12 +8327,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$filename of method Spiral\\Files\\FilesInterface\:\:read\(\) expects non\-empty\-string, non\-empty\-string\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Migrations/FileRepository.php
-
-		-
-			message: '#^Parameter \#2 \$timeCreated of class Arcano\\Migrations\\State constructor expects DateTimeInterface, DateTimeInterface\|null given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/Migrations/FileRepository.php

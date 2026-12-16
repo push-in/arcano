@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.14 - 2026-12-16
+
+### Fixed
+
+- New migration file names (`FileRepository::registerMigration()`, which
+  package publishers such as Nimbus use) are stamped in UTC, like Phinx and the
+  PAM CLI `make:migration`. They used to take the PHP default time zone, so
+  east of UTC a migration created after publishing a package's tables sorted
+  before them, and `migrate` on a fresh database failed (for example, a
+  migration altering `roles` ran before the one that creates it, in
+  `Europe/Berlin`). Existing files are not renamed. West of UTC the change
+  keeps the creation order. East of UTC, a file published by an older version
+  less than the zone offset ago (one hour in `Europe/Berlin`) carries a stamp
+  ahead of UTC: check the order with `migrate:status` before publishing again
+  right after the upgrade.
+- Migrations are ordered by their file stamp read as UTC. Reading it in the
+  PHP default time zone moved a stamp inside a skipped daylight-saving hour
+  (`20270328.023000` in `Europe/Berlin`) an hour forward, behind a file
+  created after it. The `created_at` value stored in the migrations table does
+  not change.
+
 ## 0.2.13 - 2026-12-11
 
 ### Fixed

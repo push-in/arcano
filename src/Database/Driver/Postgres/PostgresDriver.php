@@ -291,15 +291,28 @@ class PostgresDriver extends Driver implements CursorInterface
 
     protected function createPDO(): \PDO|PDOInterface
     {
-        // Cycle is purely UTF-8
         $pdo = parent::createPDO();
-        // TODO Should be moved into driver settings.
-        $pdo->exec("SET NAMES 'UTF-8'");
+        $this->configureSession($pdo);
+
+        return $pdo;
+    }
+
+    /**
+     * Session settings of a new connection: the client encoding from the
+     * driver config (validated there, and quoted here) and the search path.
+     */
+    protected function configureSession(\PDO|PDOInterface $pdo): void
+    {
+        /** @var PostgresDriverConfig $config */
+        $config = $this->config;
+        $encoding = $pdo->quote(PostgresDriverConfig::validEncoding($config->encoding));
+        if ($encoding === false) {
+            throw new DriverException('Unable to quote the client encoding.');
+        }
+        $pdo->exec("SET NAMES {$encoding}");
 
         $schema = '"' . \implode('", "', $this->searchPath) . '"';
         $pdo->exec("SET search_path TO {$schema}");
-
-        return $pdo;
     }
 
     protected function mapException(\Throwable $exception, string $query): StatementException

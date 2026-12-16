@@ -40,5 +40,49 @@ final class PostgresDriverConfigTest extends TestCase
         $this->assertSame($queryCache, $recoveredConfig->queryCache);
         $this->assertSame($readonlySchema, $recoveredConfig->readonlySchema);
         $this->assertSame($readonly, $recoveredConfig->readonly);
+        $this->assertSame(PostgresDriverConfig::DEFAULT_ENCODING, $recoveredConfig->encoding);
+    }
+
+    public function testTheClientEncodingDefaultsToUtf8(): void
+    {
+        $config = new PostgresDriverConfig(new DsnConnectionConfig('dsn'));
+
+        $this->assertSame('UTF-8', $config->encoding);
+    }
+
+    public function testACustomClientEncodingSurvivesExport(): void
+    {
+        $config = new PostgresDriverConfig(new DsnConnectionConfig('dsn'), encoding: 'LATIN1');
+
+        /** @var PostgresDriverConfig $recovered */
+        eval('$recovered = ' . \var_export($config, true) . ';');
+
+        $this->assertSame('LATIN1', $config->encoding);
+        $this->assertSame('LATIN1', $recovered->encoding);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function invalidEncodings(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'quote' => ["UTF8'; DROP TABLE users; --"];
+        yield 'space' => ['UTF 8'];
+        yield 'semicolon' => ['UTF8;'];
+        yield 'backslash' => ['UTF8\\'];
+        yield 'newline' => ["UTF8\n"];
+        yield 'leading digit' => ['8UTF'];
+        yield 'too long' => [\str_repeat('A', 65)];
+        yield 'non-ascii' => ['ÜTF8'];
+    }
+
+    /**
+     * @dataProvider invalidEncodings
+     */
+    public function testAnEncodingThatCouldLeaveTheLiteralIsRefused(string $encoding): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid Postgres client encoding');
+
+        new PostgresDriverConfig(new DsnConnectionConfig('dsn'), encoding: $encoding);
     }
 }

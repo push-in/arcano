@@ -65,13 +65,21 @@ Compile the schema once (cache the array in production) and build the ORM:
 use Arcano\Annotated\{Entities, MergeColumns, MergeIndexes, TableInheritance, Embeddings};
 use Arcano\Annotated\Locator\{TokenizerEmbeddingLocator, TokenizerEntityLocator};
 use Arcano\Database\Config\DatabaseConfig;
+use Arcano\Database\Config\SQLite\FileConnectionConfig;
+use Arcano\Database\Config\SQLiteDriverConfig;
 use Arcano\Database\DatabaseManager;
 use Arcano\ORM\{EntityManager, Factory, ORM, Schema};
 use Arcano\Schema\{Compiler, Registry};
 use Arcano\Schema\Generator as G;
 use Spiral\Tokenizer\{Config\TokenizerConfig, Tokenizer};
 
-$dbal = new DatabaseManager(new DatabaseConfig([...]));
+$dbal = new DatabaseManager(new DatabaseConfig([
+    'default' => 'default',
+    'databases' => ['default' => ['connection' => 'sqlite']],
+    'connections' => [
+        'sqlite' => new SQLiteDriverConfig(connection: new FileConnectionConfig(database: __DIR__ . '/app.sqlite')),
+    ],
+]));
 $classes = (new Tokenizer(new TokenizerConfig(['directories' => ['src/Entities']])))->classLocator();
 
 $schema = (new Compiler())->compile(new Registry($dbal), [
@@ -96,6 +104,12 @@ $orm = new ORM(new Factory($dbal), new Schema($schema));
 $author = $orm->getRepository(Author::class)->select()->load('posts')->wherePK(1)->fetchOne();
 (new EntityManager($orm))->persist($author)->run();
 ```
+
+[`examples/sqlite-quickstart.php`](examples/sqlite-quickstart.php) runs all of
+this on an in-memory SQLite database after `composer install`: it saves an
+author with two posts and loads it back with `->load('posts')`. The MySQL,
+PostgreSQL and SQL Server configs (`MySQLDriverConfig`, `PostgresDriverConfig`,
+`SQLServerDriverConfig`) take a TCP or DSN connection config the same way.
 
 Migrations: `Arcano\Migrations\Migrator` runs the files of a directory, and
 `Arcano\Schema\Generator\Migrations\GenerateMigrations` (added to the
@@ -147,7 +161,15 @@ database holds its date and time values.
 
 `vendor/bin/phpunit --testsuite <unit|sqlite|mysql|postgres|sqlserver>`. The
 server suites expect MySQL on 13306, PostgreSQL on 15432 and SQL Server on
-11433 (see `tests/bootstrap-*.php` and `.github/workflows/ci.yml`).
+11433 (see `tests/bootstrap-*.php`). `docker-compose.yml` starts them with the
+images, ports and credentials the CI uses, published on `127.0.0.1` only: the
+credentials are public test values.
+
+```bash
+docker compose up -d --wait
+vendor/bin/phpunit --testsuite postgres
+docker compose down
+```
 
 ## License
 

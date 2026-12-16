@@ -21,7 +21,8 @@ use Spiral\Tokenizer\Reflection\ReflectionFile;
  * @psalm-type TFileArray = array{
  *     filename: non-empty-string,
  *     class: class-string,
- *     created: DateTimeInterface|null,
+ *     order: int,
+ *     created: DateTimeInterface,
  *     chunk: string,
  *     name: non-empty-string
  * }
@@ -31,7 +32,9 @@ final class FileRepository implements RepositoryInterface
     // Migrations file name format. This format will be used when requesting new migration filename.
     private const FILENAME_FORMAT = '%s_%s_%s.php';
 
-    // Timestamp format for files.
+    // Timestamp format for files. New names are always written in UTC (as Phinx and the PAM CLI
+    // `make:migration` do), so the order of the files is the order they were created in, whatever
+    // the process time zone is.
     private const TIMESTAMP_FORMAT = 'Ymd.His';
 
     private int $chunkID = 0;
@@ -61,7 +64,7 @@ final class FileRepository implements RepositoryInterface
             /** @var MigrationInterface $migration */
             $migration = $this->factory->make($f['class']);
 
-            $timestamps[] = $f['created']->getTimestamp();
+            $timestamps[] = $f['order'];
             $chunks[] = $f['chunk'];
             $migrations[] = $migration->withState(new State($f['name'], $f['created']));
         }
@@ -79,7 +82,7 @@ final class FileRepository implements RepositoryInterface
             );
         }
 
-        $currentTimeStamp = \date(self::TIMESTAMP_FORMAT);
+        $currentTimeStamp = \gmdate(self::TIMESTAMP_FORMAT);
         $inflectedName = $this->inflector->tableize($name);
 
         foreach ($this->getMigrations() as $migration) {
@@ -104,7 +107,7 @@ final class FileRepository implements RepositoryInterface
             $body = $this->files->read((new \ReflectionClass($class))->getFileName());
         }
 
-        $filename = $this->createFilename($name);
+        $filename = $this->createFilename($name, $currentTimeStamp);
 
         //Copying
         $this->files->write($filename, $body, FilesInterface::READONLY, true);
@@ -150,6 +153,18 @@ final class FileRepository implements RepositoryInterface
                 throw new RepositoryException("Invalid migration filename '{$filename}' - corrupted date format");
             }
 
+            // Order by the stamp read as UTC, the clock it is written in. Reading it in the process
+            // time zone would move a stamp that falls in a skipped DST hour an hour forward, behind
+            // a later file. `created` keeps the local reading: it is what the migrations table holds.
+            $order = \DateTimeImmutable::createFromFormat(
+                '!' . self::TIMESTAMP_FORMAT,
+                $definition[0],
+                new \DateTimeZone('UTC'),
+            );
+            if ($order === false) {
+                throw new RepositoryException("Invalid migration filename '{$filename}' - corrupted date format");
+            }
+
             $classes = $reflection->getClasses();
             if ($classes === []) {
                 throw new RepositoryException(\sprintf(
@@ -162,6 +177,7 @@ final class FileRepository implements RepositoryInterface
 
             yield [
                 'filename' => $filename,
+                'order' => $order->getTimestamp(),
                 'class' => $classes[0],
                 'created' => $created,
                 'chunk' => $definition[1],
@@ -171,15 +187,15 @@ final class FileRepository implements RepositoryInterface
     }
 
     /**
-     * Request new migration filename based on user input and current timestamp.
+     * Request new migration filename based on user input and the given UTC timestamp.
      */
-    private function createFilename(string $name): string
+    private function createFilename(string $name, string $timestamp): string
     {
         $name = $this->inflector->tableize($name);
 
         $filename = \sprintf(
             self::FILENAME_FORMAT,
-            \date(self::TIMESTAMP_FORMAT),
+            $timestamp,
             $this->chunkID++,
             $name,
         );

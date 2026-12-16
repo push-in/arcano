@@ -8,7 +8,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * docker-compose.yml starts the server suites' databases locally; it must
- * match the services the CI starts (image, environment and port of each).
+ * match the services the CI starts (image, environment and port of each)
+ * and publish them on loopback only.
  */
 final class ComposeServicesTest extends TestCase
 {
@@ -22,7 +23,10 @@ final class ComposeServicesTest extends TestCase
         foreach ($ci as $name => $service) {
             self::assertArrayHasKey($name, $compose);
             self::assertSame($service['image'], $compose[$name]['image'], "{$name} image");
-            self::assertSame($service['ports'], $compose[$name]['ports'], "{$name} ports");
+            // Published on loopback only: the test credentials are public, and
+            // Docker bypasses the host firewall for published ports.
+            self::assertStringStartsWith("['127.0.0.1:", $compose[$name]['ports'], "{$name} binds to loopback");
+            self::assertSame($service['ports'], \str_replace("'127.0.0.1:", "'", $compose[$name]['ports']), "{$name} ports");
             self::assertSame($service['environment'], $compose[$name]['environment'], "{$name} environment");
         }
     }

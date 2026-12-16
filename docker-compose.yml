@@ -13,7 +13,7 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: YourStrong!Passw0rd
       MYSQL_DATABASE: spiral
-    ports: ['13306:3306']
+    ports: ['127.0.0.1:13306:3306']
     healthcheck:
       test: ['CMD', 'mysqladmin', 'ping']
       interval: 5s
@@ -24,7 +24,7 @@ services:
     environment:
       POSTGRES_PASSWORD: YourStrong!Passw0rd
       POSTGRES_DB: spiral
-    ports: ['15432:5432']
+    ports: ['127.0.0.1:15432:5432']
     healthcheck:
       test: ['CMD', 'pg_isready']
       interval: 5s
@@ -35,4 +35,4 @@ services:
     environment:
       ACCEPT_EULA: 'Y'
       MSSQL_SA_PASSWORD: YourStrong!Passw0rd
-    ports: ['11433:1433']
+    ports: ['127.0.0.1:11433:1433']

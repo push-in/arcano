@@ -162,7 +162,8 @@ database holds its date and time values.
 `vendor/bin/phpunit --testsuite <unit|sqlite|mysql|postgres|sqlserver>`. The
 server suites expect MySQL on 13306, PostgreSQL on 15432 and SQL Server on
 11433 (see `tests/bootstrap-*.php`). `docker-compose.yml` starts them with the
-images, ports and credentials the CI uses:
+images, ports and credentials the CI uses, published on `127.0.0.1` only: the
+credentials are public test values.
 
 ```bash
 docker compose up -d --wait

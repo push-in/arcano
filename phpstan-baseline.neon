@@ -1272,13 +1272,7 @@ parameters:
 		-
 			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
-			count: 9
-			path: src/Database/Driver/Compiler.php
-
-		-
-			message: '#^Asserted type Arcano\\Database\\Query\\OnConflict for \$tokens with type array can never happen\.$#'
-			identifier: assert.impossibleType
-			count: 1
+			count: 8
 			path: src/Database/Driver/Compiler.php
 
 		-
@@ -1590,7 +1584,7 @@ parameters:
 		-
 			message: '#^Parameter \#3 \$columns of method Arcano\\Database\\Driver\\Compiler\:\:columns\(\) expects array, mixed given\.$#'
 			identifier: argument.type
-			count: 3
+			count: 2
 			path: src/Database/Driver/Compiler.php
 
 		-
@@ -1619,12 +1613,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#3 \$groupBy of method Arcano\\Database\\Driver\\Compiler\:\:groupBy\(\) expects array, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Database/Driver/Compiler.php
-
-		-
-			message: '#^Parameter \#3 \$insertedColumns of method Arcano\\Database\\Driver\\Compiler\:\:upsertUpdateClause\(\) expects list\<string\>, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/Database/Driver/Compiler.php

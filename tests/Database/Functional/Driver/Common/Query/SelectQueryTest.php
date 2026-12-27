@@ -2165,6 +2165,32 @@ WHERE {name} = \'Antony\' AND {id} IN (SELECT{id}FROM {other}WHERE {x} = 123)',
         );
     }
 
+    /** README, "Untrusted input": a request array changes the condition, it does not fail. */
+    public function testRequestArrayValueChangesTheCondition(): void
+    {
+        $list = \json_decode('{"code": ["000000", "000001", "000002"]}', true)['code'];
+
+        $this->assertSameQuery(
+            'SELECT * FROM {otp} WHERE {code} IN (?, ?, ?)',
+            $this->database->select()->from(['otp'])->where('code', $list),
+        );
+        $this->assertSameQuery(
+            'SELECT * FROM {otp} WHERE {code} IN (?, ?, ?)',
+            $this->database->select()->from(['otp'])->where('code', '=', $list),
+        );
+
+        $map = \json_decode('{"code": {"!=": ""}}', true)['code'];
+        $select = $this->database->select()->from(['otp'])->where(['code' => $map]);
+        $this->assertSameQuery('SELECT * FROM {otp} WHERE {code} != ?', $select);
+        $this->assertSameParameters([''], $select);
+
+        $map = \json_decode('{"code": {"like": "a%"}}', true)['code'];
+        $this->assertSameQuery(
+            'SELECT * FROM {otp} WHERE {code} LIKE ?',
+            $this->database->select()->from(['otp'])->where(['code' => $map]),
+        );
+    }
+
     public function testDirectIsNull(): void
     {
         $select = $this->database->select()->from(['users'])

@@ -77,6 +77,10 @@ class MySQLDriver extends Driver
     public function getTransactionLevel(): int
     {
         if (!$this->getPDO()->inTransaction()) {
+            // An implicit commit (DDL) ended it: callbacks only follow a COMMIT the driver ran.
+            if ($this->transactionLevel !== 0) {
+                $this->dropAfterCommit();
+            }
             $this->transactionLevel = 0;
 
             return 0;

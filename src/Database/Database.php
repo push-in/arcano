@@ -274,6 +274,25 @@ final class Database implements DatabaseInterface
         return $this->getDriver(self::WRITE)->rollbackTransaction();
     }
 
+    /**
+     * Runs `$callback` once the writes made so far are committed on the write connection:
+     * right away outside a transaction, else after the outermost transaction commits, and
+     * never if it rolls back. See {@see Driver::afterCommit()}.
+     *
+     * @param callable(): void $callback
+     *
+     * @throws DriverException when the write driver does not extend {@see Driver}
+     */
+    public function afterCommit(callable $callback): void
+    {
+        $driver = $this->getDriver(self::WRITE);
+        if (!$driver instanceof Driver) {
+            throw new DriverException(\sprintf('%s does not support afterCommit() callbacks.', $driver::class));
+        }
+
+        $driver->afterCommit($callback);
+    }
+
     public function withoutCache(): self
     {
         $database = clone $this;

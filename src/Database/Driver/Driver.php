@@ -54,6 +54,9 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
     /** Prepared statements kept per connection; the oldest is dropped past this. */
     public const QUERY_CACHE_LIMIT = 512;
 
+    /** @var array<int, list<callable(): void>> callbacks waiting for a commit, by transaction level */
+    private array $afterCommit = [];
+
     private ?string $name = null;
     private ?\DateTimeZone $timezone = null;
     private ?string $timezoneName = null;
@@ -195,7 +198,9 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
             $this->logger?->error($e->getMessage());
         }
 
+        // The open transaction, if any, is lost with the connection.
         $this->transactionLevel = 0;
+        $this->afterCommit = [];
     }
 
     /**
@@ -267,6 +272,35 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
     }
 
     /**
+     * Runs `$callback` once the data written so far is committed: right away when no
+     * transaction is open, else after the outermost transaction commits. A callback
+     * registered inside a savepoint moves to the enclosing transaction when the savepoint is
+     * released and is dropped when it is rolled back; a failed commit, a rollback or a
+     * disconnect drops every waiting callback. Callbacks run in the order they were
+     * registered, after the `COMMIT` returns; an exception thrown by one reaches the caller
+     * of `commitTransaction()` and drops the callbacks after it.
+     *
+     * @param callable(): void $callback
+     */
+    public function afterCommit(callable $callback): void
+    {
+        $level = $this->getTransactionLevel();
+        if ($level === 0) {
+            $callback();
+
+            return;
+        }
+
+        $this->afterCommit[$level][] = $callback;
+    }
+
+    /** Drops the callbacks waiting for a commit, when the transaction ended outside this driver. */
+    protected function dropAfterCommit(): void
+    {
+        $this->afterCommit = [];
+    }
+
+    /**
      * Start SQL transaction with specified isolation level (not all DBMS support it). Nested
      * transactions are processed using savepoints.
      *
@@ -335,7 +369,9 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
                 return false;
             }
 
+            // Nothing this driver committed: callbacks only follow a COMMIT it ran.
             $this->transactionLevel = 0;
+            $this->afterCommit = [];
             return true;
         }
 
@@ -344,14 +380,34 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
         if ($this->transactionLevel === 0) {
             $this->logger?->info('Commit transaction');
 
+            $callbacks = $this->afterCommit[1] ?? [];
+            $this->afterCommit = [];
             try {
-                return $this->getPDO()->commit();
+                $committed = $this->getPDO()->commit();
             } catch (\Throwable $e) {
                 throw $this->mapException($e, 'COMMIT TRANSACTION');
             }
+
+            if ($committed) {
+                foreach ($callbacks as $callback) {
+                    $callback();
+                }
+            }
+
+            return $committed;
         }
 
         $this->releaseSavepoint($this->transactionLevel + 1);
+
+        // The released savepoint's callbacks now wait for the enclosing transaction.
+        $released = $this->transactionLevel + 1;
+        if (isset($this->afterCommit[$released])) {
+            $this->afterCommit[$this->transactionLevel] = [
+                ...$this->afterCommit[$this->transactionLevel] ?? [],
+                ...$this->afterCommit[$released],
+            ];
+            unset($this->afterCommit[$released]);
+        }
 
         return true;
     }
@@ -373,10 +429,16 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
             );
 
             $this->transactionLevel = 0;
+            $this->afterCommit = [];
             return false;
         }
 
         --$this->transactionLevel;
+        foreach (\array_keys($this->afterCommit) as $level) {
+            if ($level > $this->transactionLevel) {
+                unset($this->afterCommit[$level]);
+            }
+        }
 
         if ($this->transactionLevel === 0) {
             $this->logger?->info('Rollback transaction');

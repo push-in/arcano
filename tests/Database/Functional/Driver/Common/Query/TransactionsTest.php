@@ -118,6 +118,34 @@ abstract class TransactionsTest extends BaseTest
         $this->assertSame([], $ran);
     }
 
+    public function testAnAfterCommitCallbackThatThrowsRunsAfterTheCommitAndDropsTheRest(): void
+    {
+        $ran = [];
+        $this->database->begin();
+        $this->database->table->insertOne(['name' => 'Anton', 'value' => 123]);
+        $this->database->afterCommit(static function () use (&$ran): void {
+            $ran[] = 'first';
+            throw new \RuntimeException('callback failed');
+        });
+        $this->database->afterCommit(static function () use (&$ran): void {
+            $ran[] = 'second';
+        });
+
+        try {
+            $this->database->commit();
+            $this->fail('the callback exception reaches the caller of commit()');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('callback failed', $e->getMessage());
+        }
+
+        // The COMMIT already ran: the connection is out of the transaction and the row stays.
+        $this->assertSame(0, $this->database->getDriver()->getTransactionLevel());
+        $this->database->begin();
+        $this->database->rollback();
+        $this->assertSame(1, $this->database->table->count());
+        $this->assertSame(['first'], $ran);
+    }
+
     public function testADisconnectDropsTheCallbacksOfTheLostTransaction(): void
     {
         $ran = [];

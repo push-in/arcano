@@ -276,7 +276,8 @@ abstract class Driver implements DriverInterface, NamedInterface, LoggerAwareInt
      * transaction is open, else after the outermost transaction commits. A callback
      * registered inside a savepoint moves to the enclosing transaction when the savepoint is
      * released and is dropped when it is rolled back; a failed commit, a rollback or a
-     * disconnect drops every waiting callback. Callbacks run in the order they were
+     * disconnect drops every waiting callback. An implicit commit, such as DDL on MySQL,
+     * drops them too, even though the data is committed. Callbacks run in the order they were
      * registered, after the `COMMIT` returns; an exception thrown by one reaches the caller
      * of `commitTransaction()` and drops the callbacks after it.
      *

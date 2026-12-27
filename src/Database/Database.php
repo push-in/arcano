@@ -277,7 +277,8 @@ final class Database implements DatabaseInterface
     /**
      * Runs `$callback` once the writes made so far are committed on the write connection:
      * right away outside a transaction, else after the outermost transaction commits, and
-     * never if it rolls back. See {@see Driver::afterCommit()}.
+     * never if it rolls back. An implicit commit, such as DDL on MySQL, drops the waiting
+     * callbacks even though the data is committed. See {@see Driver::afterCommit()}.
      *
      * @param callable(): void $callback
      *

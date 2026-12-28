@@ -292,6 +292,31 @@ abstract class RequiredScopeTest extends BaseTest
         $this->assertSame(['b@tenant.test'], $this->emails($this->orm->getRepository(User::class)->select()));
     }
 
+    /**
+     * The documented caveat of withoutRequiredScope(): what it reads stays in the heap,
+     * so a later promise resolves to another tenant's entity until the heap is cleaned.
+     */
+    public function testEntitiesReadWithoutRequiredScopeStayInTheHeapUntilCleaned(): void
+    {
+        (new Select($this->orm, User::class))->withoutRequiredScope()->fetchAll();
+
+        $comment = (new Select($this->orm, Comment::class))->where('message', 'b comment on a user')->fetchOne();
+        $this->assertInstanceOf(Comment::class, $comment);
+        $this->assertInstanceOf(User::class, $comment->user);
+        $this->assertSame('a@tenant.test', $comment->user->email);
+
+        $this->orm->getHeap()->clean();
+
+        $comment = (new Select($this->orm, Comment::class))->where('message', 'b comment on a user')->fetchOne();
+        $this->assertInstanceOf(Comment::class, $comment);
+        $this->assertNull($comment->user);
+        $this->assertNull($this->orm->getRepository(User::class)->findByPK(1));
+        $this->assertNull((new Select($this->orm, Comment::class))
+            ->load('user')
+            ->where('message', 'b comment on a user')
+            ->fetchOne()?->user);
+    }
+
     public function testDefaultRequiredScopeIsNotCompiledIntoACachedPlan(): void
     {
         $scope = new class implements RequiredScopeInterface {

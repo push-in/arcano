@@ -27,7 +27,8 @@
   `orWhere()` cannot bypass it. Plain `ScopeInterface` scopes are unchanged.
 - `Select::withoutRequiredScope()` reads the rows of the role and of the
   relations the select loads outside their required scopes, for
-  administration jobs.
+  administration jobs. The entities it reads stay in the heap, where later
+  promises resolve to them, so clean the heap after such a job.
 
 ### Fixed
 

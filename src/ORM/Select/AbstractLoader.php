@@ -81,6 +81,12 @@ abstract class AbstractLoader implements LoaderInterface
     protected ?LoaderInterface $parent = null;
 
     /**
+     * Whether the required scope of the source was lifted for this loader and the
+     * loaders it contains, see {@see \Arcano\ORM\Select::withoutRequiredScope()}.
+     */
+    private bool $requiredScopeLifted = false;
+
+    /**
      * Children roles for Joined Table Inheritance
      *
      * @var array<string, array>
@@ -288,6 +294,41 @@ abstract class AbstractLoader implements LoaderInterface
     public function getSource(): SourceInterface
     {
         return $this->source;
+    }
+
+    /**
+     * Stops applying the required scope of the sources to this loader and to the
+     * loaders it contains.
+     *
+     * @internal Use {@see \Arcano\ORM\Select::withoutRequiredScope()}.
+     */
+    public function liftRequiredScope(): void
+    {
+        $this->requiredScopeLifted = true;
+    }
+
+    /**
+     * The required scope of the source, if it has one.
+     */
+    protected function requiredScope(): ?RequiredScopeInterface
+    {
+        $scope = $this->source->getScope();
+
+        return $scope instanceof RequiredScopeInterface ? $scope : null;
+    }
+
+    /**
+     * Whether this loader or a loader containing it lifted the required scope.
+     */
+    protected function requiredScopeLifted(): bool
+    {
+        for ($loader = $this; $loader instanceof self; $loader = $loader->parent) {
+            if ($loader->requiredScopeLifted) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function withSource(SourceInterface $source): static

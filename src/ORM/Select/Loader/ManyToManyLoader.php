@@ -134,6 +134,10 @@ class ManyToManyLoader extends JoinableLoader
                 $this->pivot->getJoinTable(),
             )->on($on);
 
+            // The pivot conditions (THROUGH_WHERE, scope) belong to the pivot join: on the
+            // target join, a LEFT JOIN would keep the pivot rows they exclude.
+            $query = $this->pivot->configureQuery($query);
+
             $on = [];
             foreach ((array) $this->schema[Relation::OUTER_KEY] as $i => $key) {
                 $field = $localPrefix . $this->fieldAlias($key);
@@ -193,7 +197,7 @@ class ManyToManyLoader extends JoinableLoader
             $this->options['orderBy'] ?? $this->schema[Relation::ORDER_BY] ?? [],
         );
 
-        return parent::configureQuery($this->pivot->configureQuery($query));
+        return parent::configureQuery($this->isJoined() ? $query : $this->pivot->configureQuery($query));
     }
 
     public function createNode(): AbstractNode

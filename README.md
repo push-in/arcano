@@ -148,6 +148,39 @@ database holds its date and time values.
   `date` column, anchor the value in that zone, as the ORM does:
   `new \DateTimeImmutable($date->format('Y-m-d'), $database->getDriver()->getTimezone())`.
 
+## Required scopes
+
+A scope registered with `Schema::SCOPE` filters every query of a role, but a
+plain `ScopeInterface` is replaced by any scope the query gives:
+`$select->scope(new SoftDeleteScope())`, `$select->scope()` or
+`load('author', ['scope' => false])` drop it. For a filter that must hold, such
+as the tenant of a multi-tenant application, implement
+`Arcano\ORM\Select\RequiredScopeInterface` instead:
+
+```php
+final class TenantScope implements RequiredScopeInterface
+{
+    public function __construct(private TenantContext $tenant) {}
+
+    public function apply(QueryBuilder $query): void
+    {
+        $query->where('tenant_id', $this->tenant->id());
+    }
+}
+```
+
+- It applies to the root of every `Select` of the role (also one built without
+  the repository) and to its joined, post-loaded, pivot and morphed relations.
+- A scope given to `scope()` or to the `scope` load option applies first and
+  the required scope after it; `scope()`, `scope(null)` and `'scope' => false`
+  remove only that extra scope.
+- The conditions registered before it are put in parentheses, so a user
+  `orWhere()` cannot bypass it.
+- `$select->withoutRequiredScope()` reads every row of the role and of the
+  relations that select loads. Keep it to administration jobs.
+- SQL written with the database layer (`$dbal->database()->select()`, raw
+  queries) is not covered.
+
 ## Untrusted input
 
 - Values always go to the database as bound parameters (`where`, `limit`, `offset`, `IN` lists).

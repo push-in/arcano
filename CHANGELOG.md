@@ -16,6 +16,26 @@
   registration order after the `COMMIT` returns. Packages that index, mail or
   broadcast what an entity write changed can use it to act only on committed
   data.
+- `Arcano\ORM\Select\RequiredScopeInterface`: a scope that queries cannot
+  drop, for tenant isolation or a global soft-delete filter. Set as the
+  `Schema::SCOPE` of a role, it applies to every `Select` of the role (also one
+  built without the repository) and to its joined, post-loaded, pivot and
+  morphed relations. `Select::scope($extra)` and `load(..., ['scope' => $extra])`
+  apply `$extra` and then the required scope, instead of replacing it;
+  `scope()`, `scope(null)` and `'scope' => false` remove only the extra scope.
+  The conditions registered before it are enclosed in parentheses, so an
+  `orWhere()` cannot bypass it. Plain `ScopeInterface` scopes are unchanged.
+- `Select::withoutRequiredScope()` reads the rows of the role and of the
+  relations the select loads outside their required scopes, for
+  administration jobs.
+
+### Fixed
+
+- A many-to-many relation loaded with a join (`INLOAD`) put the pivot
+  conditions (`THROUGH_WHERE` and the scope of the pivot entity) on the join of
+  the target table. With the `LEFT JOIN` of `INLOAD`, the pivot rows they
+  exclude were still loaded, so the relation could hold a target twice. They
+  are now on the pivot join, as in the post-load query.
 
 ## 0.2.15 - 2026-12-16
 

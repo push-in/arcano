@@ -27,6 +27,140 @@ abstract class TransactionsTest extends BaseTest
         $this->assertSame(0, $dbal->rollbackOpenTransactions());
     }
 
+    public function testAfterCommitRunsRightAwayOutsideATransaction(): void
+    {
+        $ran = [];
+        $this->database->afterCommit(static function () use (&$ran): void {
+            $ran[] = 'now';
+        });
+
+        $this->assertSame(['now'], $ran);
+    }
+
+    public function testAfterCommitWaitsForTheOutermostCommitAndSeesTheCommittedRows(): void
+    {
+        $ran = [];
+        $db = $this->database;
+        $this->database->begin();
+        $this->database->table->insertOne(['name' => 'Anton', 'value' => 123]);
+        $this->database->afterCommit(static function () use (&$ran, $db): void {
+            $ran[] = 'first:' . $db->getDriver()->getTransactionLevel() . ':' . $db->table->count();
+        });
+        $this->database->begin();
+        $this->database->afterCommit(static function () use (&$ran): void {
+            $ran[] = 'nested';
+        });
+        $this->database->commit();
+
+        $this->assertSame([], $ran, 'releasing a savepoint commits nothing yet');
+
+        $this->database->commit();
+
+        $this->assertSame(['first:0:1', 'nested'], $ran);
+    }
+
+    public function testAfterCommitCallbacksOfARolledBackTransactionNeverRun(): void
+    {
+        $ran = [];
+        try {
+            $this->database->transaction(function (Database $db) use (&$ran): void {
+                $db->table->insertOne(['name' => 'Anton', 'value' => 123]);
+                $db->afterCommit(static function () use (&$ran): void {
+                    $ran[] = 'rolled back';
+                });
+
+                throw new \RuntimeException('abort');
+            });
+        } catch (\RuntimeException) {
+        }
+
+        $this->database->transaction(static function (Database $db) use (&$ran): void {
+            $db->afterCommit(static function () use (&$ran): void {
+                $ran[] = 'committed';
+            });
+        });
+
+        $this->assertSame(['committed'], $ran);
+    }
+
+    public function testARolledBackSavepointDropsOnlyItsOwnCallbacks(): void
+    {
+        $ran = [];
+        $this->database->begin();
+        $this->database->afterCommit(static function () use (&$ran): void {
+            $ran[] = 'outer';
+        });
+        $this->database->begin();
+        $this->database->afterCommit(static function () use (&$ran): void {
+            $ran[] = 'savepoint';
+        });
+        $this->database->rollback();
+        $this->database->commit();
+
+        $this->assertSame(['outer'], $ran);
+    }
+
+    public function testCallbacksOfTransactionsRolledBackAtTheEndOfARequestNeverRun(): void
+    {
+        $dbal = new DatabaseManager(new DatabaseConfig(['default' => 'default', 'databases' => [], 'connections' => []]));
+        $dbal->addDriver('request', $this->database->getDriver());
+        $ran = [];
+        $this->database->begin();
+        $this->database->begin();
+        $this->database->afterCommit(static function () use (&$ran): void {
+            $ran[] = 'stale';
+        });
+        $dbal->rollbackOpenTransactions();
+
+        $this->database->begin();
+        $this->database->commit();
+
+        $this->assertSame([], $ran);
+    }
+
+    public function testAnAfterCommitCallbackThatThrowsRunsAfterTheCommitAndDropsTheRest(): void
+    {
+        $ran = [];
+        $this->database->begin();
+        $this->database->table->insertOne(['name' => 'Anton', 'value' => 123]);
+        $this->database->afterCommit(static function () use (&$ran): void {
+            $ran[] = 'first';
+            throw new \RuntimeException('callback failed');
+        });
+        $this->database->afterCommit(static function () use (&$ran): void {
+            $ran[] = 'second';
+        });
+
+        try {
+            $this->database->commit();
+            $this->fail('the callback exception reaches the caller of commit()');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('callback failed', $e->getMessage());
+        }
+
+        // The COMMIT already ran: the connection is out of the transaction and the row stays.
+        $this->assertSame(0, $this->database->getDriver()->getTransactionLevel());
+        $this->database->begin();
+        $this->database->rollback();
+        $this->assertSame(1, $this->database->table->count());
+        $this->assertSame(['first'], $ran);
+    }
+
+    public function testADisconnectDropsTheCallbacksOfTheLostTransaction(): void
+    {
+        $ran = [];
+        $this->database->begin();
+        $this->database->afterCommit(static function () use (&$ran): void {
+            $ran[] = 'lost';
+        });
+        $this->database->getDriver()->disconnect();
+
+        $this->database->begin();
+        $this->database->commit();
+
+        $this->assertSame([], $ran);
+    }
+
     public function testCommitTransactionInsert(): void
     {
         $this->database->begin();

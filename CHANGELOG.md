@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Database::afterCommit(callable $callback)` (and `Driver::afterCommit()`) runs
+  a callback once the writes made so far are committed, like Laravel's
+  `DB::afterCommit()`: right away outside a transaction, else after the
+  outermost transaction commits. A callback registered inside a nested
+  transaction (savepoint) waits for the enclosing one when the savepoint is
+  released and is dropped when it is rolled back; a rollback, a failed
+  `COMMIT`, a disconnect or `DatabaseManager::rollbackOpenTransactions()`
+  drops every waiting callback. An implicit commit, such as DDL on MySQL,
+  drops them too, even though the data is committed. Callbacks run in
+  registration order after the `COMMIT` returns. Packages that index, mail or
+  broadcast what an entity write changed can use it to act only on committed
+  data.
+
 ## 0.2.15 - 2026-12-16
 
 ### Added

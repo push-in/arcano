@@ -243,7 +243,7 @@ abstract class JoinableLoader extends AbstractLoader implements JoinableInterfac
 
     protected function applyScope(SelectQuery $query): SelectQuery
     {
-        $this->scope?->apply($this->makeQueryBuilder($query));
+        $this->applyScopes($this->makeQueryBuilder($query));
 
         return $query;
     }

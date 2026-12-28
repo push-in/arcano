@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Arcano\ORM\Select\Traits;
 
+use Arcano\ORM\Select\RequiredScopeInterface;
 use Arcano\ORM\Select\ScopeInterface;
 use Arcano\ORM\Select\QueryBuilder;
 use Arcano\Database\Query\SelectQuery;
@@ -18,7 +19,8 @@ trait ScopeTrait
     protected ?ScopeInterface $scope = null;
 
     /**
-     * Associate scope with the selector.
+     * Associate scope with the selector. A required scope of the source
+     * ({@see RequiredScopeInterface}) still applies after this one.
      */
     public function setScope(?ScopeInterface $scope = null): self
     {
@@ -31,8 +33,28 @@ trait ScopeTrait
 
     protected function applyScope(SelectQuery $query): SelectQuery
     {
-        $this->scope?->apply(new QueryBuilder($query, $this));
+        $this->applyScopes(new QueryBuilder($query, $this));
 
         return $query;
     }
+
+    /**
+     * Applies the scope of the loader, then the required scope of its source.
+     */
+    private function applyScopes(QueryBuilder $builder): void
+    {
+        $required = $this->requiredScope();
+        if ($this->scope !== null && $this->scope !== $required) {
+            $this->scope->apply($builder);
+        }
+        if ($required !== null && !$this->requiredScopeLifted()) {
+            // Keep user and extra-scope conditions joined by OR from bypassing it.
+            $builder->wrapWhere();
+            $required->apply($builder);
+        }
+    }
+
+    abstract protected function requiredScope(): ?RequiredScopeInterface;
+
+    abstract protected function requiredScopeLifted(): bool;
 }

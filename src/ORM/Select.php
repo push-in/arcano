@@ -26,6 +26,7 @@ use Arcano\ORM\RelationMap;
 use Arcano\ORM\Select\Loader\HasManyLoader;
 use Arcano\ORM\Select\QueryBuilder;
 use Arcano\ORM\Select\RootLoader;
+use Arcano\ORM\Select\RequiredScopeInterface;
 use Arcano\ORM\Select\ScopeInterface;
 use Spiral\Pagination\PaginableInterface;
 
@@ -153,12 +154,32 @@ class Select implements \IteratorAggregate, \Countable, PaginableInterface
     /**
      * Create new Selector with applied scope. By default no scope used.
      *
+     * A required scope of the role ({@see RequiredScopeInterface}) is not replaced:
+     * it applies after the given scope, and also when the scope is null.
+     *
      * @return static<TEntity>
      */
     public function scope(?ScopeInterface $scope = null): self
     {
         $scope === null or $this->customized = true;
         $this->loader->setScope($scope);
+
+        return $this;
+    }
+
+    /**
+     * Reads the rows outside the required scope ({@see RequiredScopeInterface}) of the
+     * role and of the relations this select loads, such as the tenant filter of a
+     * multi-tenant application. Meant for administration jobs that must see every
+     * tenant; nothing else should call it. Relations resolved later by their own
+     * queries (promises, lazy references) keep the required scope.
+     *
+     * @return $this
+     */
+    public function withoutRequiredScope(): static
+    {
+        $this->customized = true;
+        $this->loader->liftRequiredScope();
 
         return $this;
     }
@@ -1005,6 +1026,7 @@ class Select implements \IteratorAggregate, \Countable, PaginableInterface
             || $this->loader->hasChildren()
             || \count($this->loader->getPrimaryFields()) !== 1
             || $this->schema->define($role, SchemaInterface::SCOPE) !== null
+            || $this->loader->getSource()->getScope() !== null
             || $this->schema->define($role, SchemaInterface::PARENT) !== null
             || ($this->schema->define($role, SchemaInterface::CHILDREN) ?? []) !== []
         ) {
@@ -1263,8 +1285,9 @@ class Select implements \IteratorAggregate, \Countable, PaginableInterface
     {
         // A scope adds its own values (a tenant, a soft-delete flag) when the query is built;
         // a cached statement would keep the first ones.
-        $role = ($this->deferred[0] ?? $this->loader)->getTarget();
-        if ($this->schema->define($role, SchemaInterface::SCOPE) !== null) {
+        $loader = $this->deferred[0] ?? $this->loader;
+        $role = $loader->getTarget();
+        if ($this->schema->define($role, SchemaInterface::SCOPE) !== null || $loader->getSource()->getScope() !== null) {
             return false;
         }
         $copy = clone $this;

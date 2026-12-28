@@ -177,7 +177,11 @@ final class TenantScope implements RequiredScopeInterface
 - The conditions registered before it are put in parentheses, so a user
   `orWhere()` cannot bypass it.
 - `$select->withoutRequiredScope()` reads every row of the role and of the
-  relations that select loads. Keep it to administration jobs.
+  relations that select loads. Keep it to administration jobs. The entities it
+  reads stay in the heap (identity map), where a later promise or lazy
+  reference resolves to them without a query, so call
+  `$orm->getHeap()->clean()` after the job when the same ORM serves tenant
+  reads afterwards.
 - SQL written with the database layer (`$dbal->database()->select()`, raw
   queries) is not covered.
 

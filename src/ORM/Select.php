@@ -172,7 +172,11 @@ class Select implements \IteratorAggregate, \Countable, PaginableInterface
      * role and of the relations this select loads, such as the tenant filter of a
      * multi-tenant application. Meant for administration jobs that must see every
      * tenant; nothing else should call it. Relations resolved later by their own
-     * queries (promises, lazy references) keep the required scope.
+     * queries (promises, lazy references) keep the required scope, except when the
+     * entity they point to is already in the heap: the entities this select reads
+     * stay in the identity map, and a later promise of another tenant resolves to
+     * them without a query. Call `$orm->getHeap()->clean()` once the job is done
+     * when the same ORM serves tenant reads afterwards.
      *
      * @return $this
      */

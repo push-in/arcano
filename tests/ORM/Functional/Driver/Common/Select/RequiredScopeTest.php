@@ -15,6 +15,7 @@ use Arcano\ORM\Select\QueryBuilder;
 use Arcano\ORM\Select\QueryScope;
 use Arcano\ORM\Select\Repository;
 use Arcano\ORM\Select\RequiredScopeInterface;
+use Arcano\ORM\Select\ScopeInterface;
 use Arcano\ORM\Tests\Fixtures\Comment;
 use Arcano\ORM\Tests\Fixtures\Image;
 use Arcano\ORM\Tests\Fixtures\ImagedInterface;
@@ -148,6 +149,54 @@ abstract class RequiredScopeTest extends BaseTest
 
         $extra = new QueryScope(['@or' => [['email' => 'a@tenant.test'], ['id' => 1]]]);
         $this->assertSame([], $this->emails((new Select($this->orm, User::class))->scope($extra)));
+    }
+
+    public function testExtraScopeCallingOrWhereCannotBypassTheRequiredScope(): void
+    {
+        // An extra scope that calls orWhere() itself: the required scope must come after it.
+        $users = new class implements ScopeInterface {
+            public function apply(QueryBuilder $query): void
+            {
+                $query->where('email', 'nobody')->orWhere('id', 1);
+            }
+        };
+        $this->assertSame([], $this->emails((new Select($this->orm, User::class))->scope($users)));
+
+        $comments = new class implements ScopeInterface {
+            public function apply(QueryBuilder $query): void
+            {
+                $query->where('message', 'nobody')->orWhere('level', 1);
+            }
+        };
+        foreach ([JoinableLoader::POSTLOAD, JoinableLoader::INLOAD] as $method) {
+            $loaded = (new Select($this->orm, User::class))
+                ->load('comments', ['method' => $method, 'scope' => $comments])
+                ->fetchAll();
+            $this->assertCount(1, $loaded);
+            $this->assertSame([], $this->messages($loaded[0]->comments));
+        }
+    }
+
+    public function testRelationFiltersKeepTheRequiredScope(): void
+    {
+        // 'a comment' belongs to tenant A but points at the user of tenant B.
+        foreach ([JoinableLoader::JOIN, JoinableLoader::LEFT_JOIN] as $method) {
+            $select = (new Select($this->orm, User::class))
+                ->with('comments', ['method' => $method, 'scope' => false])
+                ->where('comments.message', 'a comment');
+            $this->assertSame([], $this->emails($select));
+        }
+        $this->assertSame([], $this->emails((new Select($this->orm, User::class))->where('comments.message', 'a comment')));
+
+        foreach ([JoinableLoader::POSTLOAD, JoinableLoader::INLOAD] as $method) {
+            $loaded = (new Select($this->orm, User::class))->load('comments', [
+                'method' => $method,
+                'scope' => false,
+                'where' => ['@or' => [['message' => 'a comment'], ['level' => 1]]],
+            ])->fetchAll();
+            $this->assertCount(1, $loaded);
+            $this->assertSame([], $this->messages($loaded[0]->comments));
+        }
     }
 
     /**
